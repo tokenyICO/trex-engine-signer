@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>TREX-Engine Transaction Signer</title>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.7.0/dist/ethers.umd.min.js"></script>
+  <style>
+      body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: auto; }
+      textarea, input { width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 5px; }
+      button { padding: 10px 20px; background-color: #4CAF50; color: white; border: none; border-radius: 5px; cursor: pointer; }
+      button:hover { background-color: #45a049; }
+      .note { font-size: 0.9em; color: #888; }
+  </style>
+</head>
+<body>
+
+<h2>TREX-Engine Transaction Signer</h2>
+
+<label for="rpcUrl">Network RPC URL:</label>
+<input id="rpcUrl" type="text" placeholder="https://polygon-amoy.drpc.org" value='https://polygon-amoy.drpc.org'>
+
+<label for="contractAddress">Contract Address:</label>
+<input id="contractAddress" type="text" placeholder="0xContractAddressHere">
+
+<label for="gasLimit">Gas Limit:</label>
+<input id="gasLimit" type="text" placeholder="100000">
+
+<label for="gasPrice">Gas Limit:</label>
+<input id="gasPrice" type="text" placeholder="50000000000">
+
+<label for="txPayload">Transaction Data Payload:</label>
+<textarea id="txPayload" rows="8" placeholder='0x'></textarea>
+
+<label for="privateKey">Private Key:</label>
+<input id="privateKey" type="password" placeholder="0xYourPrivateKeyHere">
+
+<button onclick="signTransaction()">Sign Transaction</button>
+
+<label for="signedTx">Signed Transaction Payload:</label>
+<textarea id="signedTx" rows="4" readonly placeholder="Signed transaction will appear here..."></textarea>
+
+<p class="note">⚠️ Use only with test wallets. Never input real private keys in a browser.</p>
+
+<script>
+  async function signTransaction() {
+    const rpcUrl = document.getElementById('rpcUrl').value.trim();
+    const contractAddress = document.getElementById('contractAddress').value.trim();
+    const txPayload = document.getElementById('txPayload').value.trim();
+    const privateKey = document.getElementById('privateKey').value.trim();
+    const gasLimit = document.getElementById('gasLimit').value.trim();
+    const gasPrice = document.getElementById('gasPrice').value.trim();
+    const signedTxOutput = document.getElementById('signedTx');
+
+    if (!rpcUrl || !contractAddress || !txPayload || !privateKey || !gasLimit || !gasPrice) {
+      alert('Please fill in all fields.');
+      return;
+    }
+
+    try {
+      const provider = new ethers.JsonRpcProvider(rpcUrl);
+      const wallet = new ethers.Wallet(privateKey, provider);
+
+      // Fetch chain ID and nonce
+      const chainId = (await provider.getNetwork()).chainId;
+      const nonce = await provider.getTransactionCount(wallet.address);
+
+      // Complete the transaction with the contract address, chainId, and nonce
+      const completeTx = { data: txPayload, to: contractAddress, chainId, nonce, gasLimit, gasPrice };
+
+      console.log('Transaction to sign:', completeTx);
+
+      // Sign the transaction
+      const signedTransaction = await wallet.signTransaction(completeTx);
+
+      console.log('Signed transaction:', signedTransaction);
+
+      // Display the signed transaction
+      signedTxOutput.value = signedTransaction;
+    } catch (error) {
+      console.error('Error:', error);
+      alert('Error signing transaction: ' + error.message);
+    }
+  }
+</script>
+
+</body>
+</html>
